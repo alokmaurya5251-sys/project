@@ -1,0 +1,656 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Eventify — Event Management Planner</title>
+  <meta name="description" content="Plan, budget, and manage events in one sleek, single‑file web app." />
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    :root{
+      --bg: #0b1020;
+      --surface: #111832;
+      --muted: #7f8ab2;
+      --text: #eef4ff;
+      --brand: #6aa7ff;
+      --brand-2: #9bffdc;
+      --ok: #65d69a;
+      --warn: #ffb869;
+      --danger: #ff6a88;
+      --ring: 0 0 0 3px rgba(106,167,255,.25);
+      --radius: 18px;
+      --shadow: 0 10px 30px rgba(0,0,0,.35), 0 2px 8px rgba(0,0,0,.25);
+    }
+    *{box-sizing:border-box}
+    html,body{height:100%}
+    body{
+      margin:0; font-family:Inter,system-ui,Segoe UI,Roboto,Helvetica,Arial,sans-serif; 
+      background: radial-gradient(1200px 800px at 80% -10%, rgba(106,167,255,.18), transparent 60%),
+                  radial-gradient(900px 700px at -10% -10%, rgba(155,255,220,.14), transparent 55%),
+                  var(--bg);
+      color: var(--text);
+      line-height: 1.55;
+    }
+    a{color:inherit}
+
+    /* Layout */
+    .container{width:min(1200px, 92%); margin-inline:auto}
+    header{position:sticky; top:0; z-index:30; backdrop-filter:saturate(140%) blur(8px); background:linear-gradient(180deg, rgba(11,16,32,.85), rgba(11,16,32,.55)); border-bottom:1px solid rgba(255,255,255,.06)}
+    .nav{display:flex; align-items:center; justify-content:space-between; gap:16px; padding:14px 0}
+    .logo{display:flex; align-items:center; gap:10px; font-weight:800; letter-spacing:.5px}
+    .logo-badge{display:grid; place-items:center; width:36px; height:36px; border-radius:12px; background:linear-gradient(135deg, var(--brand), var(--brand-2)); color:#071022; font-weight:900; box-shadow: var(--shadow)}
+    .actions{display:flex; gap:10px; align-items:center}
+    .btn{appearance:none; border:1px solid rgba(255,255,255,.10); background:rgba(255,255,255,.04); color:var(--text); padding:10px 14px; border-radius:12px; cursor:pointer; font-weight:600; transition:.25s ease; box-shadow: 0 0 0 rgba(0,0,0,0);}
+    .btn:hover{transform:translateY(-1px); border-color: rgba(255,255,255,.2)}
+    .btn.primary{background:linear-gradient(135deg, var(--brand), var(--brand-2)); color:#071022; border-color:transparent}
+    .btn.danger{background:rgba(255,106,136,.14); border-color:rgba(255,106,136,.35); color:#ffdbe3}
+
+    /* Hero */
+    .hero{display:grid; grid-template-columns:1.2fr .8fr; gap:28px; padding:42px 0 20px}
+    .hero h1{font-size: clamp(28px, 5vw, 46px); line-height:1.1; margin:0}
+    .hero p{color:var(--muted); margin:12px 0 20px}
+    .chip{display:inline-flex; align-items:center; gap:8px; padding:6px 10px; border-radius:999px; background:rgba(155,255,220,.12); color:#c8ffee; font-weight:600; border:1px solid rgba(155,255,220,.35)}
+    .hero-card{border:1px solid rgba(255,255,255,.08); background:linear-gradient(180deg, rgba(17,24,50,.75), rgba(17,24,50,.55)); padding:18px; border-radius:var(--radius); box-shadow:var(--shadow)}
+
+    /* Grid sections */
+    .grid{display:grid; grid-template-columns: repeat(12, 1fr); gap:16px}
+    .span-12{grid-column: span 12}
+    .span-8{grid-column: span 8}
+    .span-4{grid-column: span 4}
+    @media(max-width: 980px){
+      .hero{grid-template-columns:1fr;}
+      .span-8, .span-4{grid-column: span 12}
+    }
+
+    .card{border:1px solid rgba(255,255,255,.08); background:rgba(255,255,255,.04); border-radius:var(--radius); box-shadow:var(--shadow)}
+    .card-header{display:flex; align-items:center; justify-content:space-between; padding:14px 16px; border-bottom:1px solid rgba(255,255,255,.06)}
+    .card-title{font-weight:700}
+    .card-body{padding:16px}
+
+    /* Forms */
+    label{font-weight:600; font-size:14px}
+    input, select, textarea{width:100%; padding:10px 12px; border-radius:12px; border:1px solid rgba(255,255,255,.12); background:rgba(255,255,255,.06); color:var(--text); outline:none; transition:.2s}
+    input:focus, select:focus, textarea:focus{box-shadow: var(--ring); border-color: rgba(106,167,255,.65)}
+    .field{display:flex; flex-direction:column; gap:8px}
+    .row{display:grid; grid-template-columns:repeat(12,1fr); gap:12px}
+    .col-6{grid-column:span 6}
+    .col-4{grid-column:span 4}
+    .col-3{grid-column:span 3}
+    .col-12{grid-column:span 12}
+    @media(max-width:720px){.col-6,.col-4,.col-3{grid-column:span 12}}
+
+    /* Tables */
+    table{width:100%; border-collapse:separate; border-spacing:0 8px}
+    th, td{padding:10px 12px; text-align:left; font-size:14px}
+    thead th{color:#b9c3e3; font-weight:700}
+    tbody tr{background:rgba(255,255,255,.05); border:1px solid rgba(255,255,255,.08)}
+    tbody tr td:first-child{border-radius:12px 0 0 12px}
+    tbody tr td:last-child{border-radius:0 12px 12px 0}
+
+    .tag{display:inline-flex; align-items:center; gap:6px; padding:4px 8px; border-radius:10px; font-size:12px; border:1px solid rgba(255,255,255,.14); color:#cfe1ff}
+
+    /* Lists */
+    .tasks{display:flex; flex-direction:column; gap:10px}
+    .task{display:flex; gap:10px; align-items:center; justify-content:space-between; padding:10px 12px; border:1px solid rgba(255,255,255,.08); background:rgba(255,255,255,.05); border-radius:12px}
+    .task.done{opacity:.6; text-decoration: line-through}
+
+    /* Kanban-style lanes (simple) */
+    .lanes{display:grid; grid-template-columns: repeat(3, 1fr); gap:12px}
+    .lane{min-height: 140px; padding:10px; border:1px dashed rgba(255,255,255,.18); border-radius:12px; background:rgba(255,255,255,.03)}
+    .lane h4{margin:6px 4px 12px}
+    @media(max-width:900px){.lanes{grid-template-columns:1fr}}
+
+    /* Footer */
+    footer{color:#9fb0df; padding:40px 0 60px; text-align:center}
+
+    /* Utility */
+    .flex{display:flex; gap:10px; align-items:center}
+    .right{margin-left:auto}
+    .muted{color:var(--muted)}
+    .mt-8{margin-top:8px}
+    .mt-12{margin-top:12px}
+    .mt-16{margin-top:16px}
+    .mt-24{margin-top:24px}
+    .hidden{display:none}
+  </style>
+</head>
+<body>
+  <header>
+    <div class="container nav">
+      <div class="logo">
+        <div class="logo-badge">E</div>
+        <div>
+          <div>Eventify</div>
+          <small class="muted">Plan · Track · Celebrate</small>
+        </div>
+      </div>
+      <div class="actions">
+        <button class="btn" id="exportBtn" title="Export your plan as JSON">Export</button>
+        <button class="btn" id="importBtn" title="Import a saved plan">Import</button>
+        <input type="file" id="importFile" class="hidden" accept="application/json" />
+        <button class="btn primary" id="newEventBtn">+ New Event</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <!-- Hero -->
+    <section class="hero">
+      <div>
+        <span class="chip">🪄 All‑in‑one planning</span>
+        <h1>Plan smarter events with timelines, budgets, tasks, and guests — all in one place.</h1>
+        <p>Use the planner to create events, track tasks across stages, manage budgets and vendors, and keep your schedule crystal clear. Your data auto‑saves locally in your browser.</p>
+        <div class="flex mt-12">
+          <button class="btn primary" onclick="scrollToId('planner')">Open Planner</button>
+          <button class="btn" onclick="scrollToId('catalog')">Browse Templates</button>
+        </div>
+      </div>
+      <div class="hero-card">
+        <div class="grid">
+          <div class="span-12">
+            <div class="card" style="background:linear-gradient(180deg, rgba(255,255,255,.03), rgba(255,255,255,.02));">
+              <div class="card-header">
+                <div class="card-title">Quick Stats</div>
+                <span class="tag">Auto‑save ✔</span>
+              </div>
+              <div class="card-body grid" style="gap:12px; grid-template-columns:repeat(3,1fr)">
+                <div class="hero-kpi">
+                  <div class="muted">Upcoming</div>
+                  <div id="kpiUpcoming" style="font-size:28px; font-weight:800">0</div>
+                </div>
+                <div class="hero-kpi">
+                  <div class="muted">Total Budget</div>
+                  <div id="kpiBudget" style="font-size:28px; font-weight:800">₹0</div>
+                </div>
+                <div class="hero-kpi">
+                  <div class="muted">Tasks Done</div>
+                  <div id="kpiDone" style="font-size:28px; font-weight:800">0</div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Planner -->
+    <section id="planner" class="grid mt-24">
+      <!-- Left: Event form & lists -->
+      <div class="span-8">
+        <!-- Create/Edit Event -->
+        <div class="card">
+          <div class="card-header">
+            <div class="card-title">Event Details</div>
+            <div class="flex">
+              <button class="btn" id="resetEvent">Reset</button>
+              <button class="btn primary" id="saveEvent">Save Event</button>
+            </div>
+          </div>
+          <div class="card-body">
+            <form id="eventForm" class="row" onsubmit="return false;">
+              <input type="hidden" id="eventId">
+              <div class="field col-6">
+                <label>Event Name</label>
+                <input id="eventName" placeholder="e.g., Annual Tech Summit" required />
+              </div>
+              <div class="field col-3">
+                <label>Date</label>
+                <input type="date" id="eventDate" required />
+              </div>
+              <div class="field col-3">
+                <label>Time</label>
+                <input type="time" id="eventTime" />
+              </div>
+              <div class="field col-6">
+                <label>Location</label>
+                <input id="eventLocation" placeholder="City, Venue" />
+              </div>
+              <div class="field col-6">
+                <label>Type</label>
+                <select id="eventType">
+                  <option>Conference</option>
+                  <option>Wedding</option>
+                  <option>Birthday</option>
+                  <option>Concert</option>
+                  <option>Workshop</option>
+                  <option>Other</option>
+                </select>
+              </div>
+              <div class="field col-12">
+                <label>Description</label>
+                <textarea id="eventDesc" rows="3" placeholder="What is this event about?"></textarea>
+              </div>
+            </form>
+          </div>
+        </div>
+
+        <!-- Tasks & Kanban -->
+        <div class="grid mt-16">
+          <div class="span-12 card">
+            <div class="card-header">
+              <div class="card-title">Tasks</div>
+              <div class="flex">
+                <input id="taskInput" placeholder="Add a task and press +" />
+                <button class="btn" id="addTask">+</button>
+              </div>
+            </div>
+            <div class="card-body">
+              <div class="lanes" id="taskLanes">
+                <div class="lane" data-stage="todo"><h4>To‑Do</h4><div class="tasks" id="todo"></div></div>
+                <div class="lane" data-stage="doing"><h4>In Progress</h4><div class="tasks" id="doing"></div></div>
+                <div class="lane" data-stage="done"><h4>Done</h4><div class="tasks" id="done"></div></div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Budget -->
+        <div class="card mt-16">
+          <div class="card-header">
+            <div class="card-title">Budget</div>
+            <div class="flex">
+              <input id="budgetItem" placeholder="Item" />
+              <input id="budgetVendor" placeholder="Vendor" />
+              <input id="budgetCost" type="number" min="0" step="0.01" placeholder="Cost" />
+              <button class="btn" id="addBudget">Add</button>
+            </div>
+          </div>
+          <div class="card-body">
+            <table>
+              <thead><tr><th>Item</th><th>Vendor</th><th>Cost</th><th></th></tr></thead>
+              <tbody id="budgetTable"></tbody>
+            </table>
+            <div class="flex mt-12" style="justify-content:flex-end">
+              <div class="tag">Total: <strong style="margin-left:6px" id="budgetTotal">₹0</strong></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Right: Schedule, Guests, Catalog -->
+      <div class="span-4">
+        <!-- Schedule -->
+        <div class="card">
+          <div class="card-header">
+            <div class="card-title">Schedule</div>
+            <div class="flex">
+              <input id="slotTime" type="time" />
+              <input id="slotNote" placeholder="Agenda item" />
+              <button class="btn" id="addSlot">Add</button>
+            </div>
+          </div>
+          <div class="card-body">
+            <ul id="schedule" class="tasks"></ul>
+          </div>
+        </div>
+
+        <!-- Guests -->
+        <div class="card mt-16">
+          <div class="card-header">
+            <div class="card-title">Guests</div>
+            <div class="flex">
+              <input id="guestName" placeholder="Full name / email" />
+              <button class="btn" id="addGuest">Add</button>
+            </div>
+          </div>
+          <div class="card-body">
+            <ul id="guests" class="tasks"></ul>
+            <div class="muted mt-8">Tip: paste a comma‑separated list to bulk add.</div>
+          </div>
+        </div>
+
+        <!-- Templates / Catalog -->
+        <div id="catalog" class="card mt-16">
+          <div class="card-header">
+            <div class="card-title">Templates</div>
+            <div class="flex">
+              <input id="searchTpl" placeholder="Search templates" />
+            </div>
+          </div>
+          <div class="card-body" id="templates"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Events List -->
+    <section class="mt-24">
+      <div class="card">
+        <div class="card-header">
+          <div class="card-title">Your Events</div>
+          <div class="flex">
+            <input id="filterText" placeholder="Search by name or location" />
+            <select id="filterType">
+              <option value="">All Types</option>
+              <option>Conference</option>
+              <option>Wedding</option>
+              <option>Birthday</option>
+              <option>Concert</option>
+              <option>Workshop</option>
+              <option>Other</option>
+            </select>
+          </div>
+        </div>
+        <div class="card-body">
+          <div class="grid" id="eventsGrid" style="grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap:14px"></div>
+        </div>
+      </div>
+    </section>
+
+    <footer>
+      <div>Made with ❤ for planners. Your data stays in your browser.</div>
+    </footer>
+  </main>
+
+  <!-- Modal -->
+  <dialog id="eventModal" style="border:none; border-radius:18px; width:min(720px, 92%); background:var(--surface); color:var(--text); box-shadow:var(--shadow)">
+    <div class="card-header">
+      <div class="card-title">Create from Template</div>
+      <button class="btn" onclick="closeModal()">Close</button>
+    </div>
+    <div class="card-body">
+      <div id="modalTpls" class="grid" style="grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap:12px"></div>
+    </div>
+  </dialog>
+
+  <script>
+    // --- Util ---
+    const $ = sel => document.querySelector(sel);
+    const el = (tag, cls) => { const n = document.createElement(tag); if(cls) n.className = cls; return n; }
+    const money = n => new Intl.NumberFormat('en-IN', {style:'currency', currency:'INR', maximumFractionDigits:0}).format(n||0);
+    const uid = () => Math.random().toString(36).slice(2,9);
+    const todayISO = () => new Date().toISOString().slice(0,10);
+
+    // --- State ---
+    const state = JSON.parse(localStorage.getItem('eventify-state')||'{}');
+    state.events ||= [];
+    state.templates ||= [
+      {name:'Tech Conference', type:'Conference', duration:'1 day', tasks:['Book venue','Confirm speakers','Open registrations'], budget:[['Venue','City Hall',120000],['Catering','Foodies',45000]], schedule:[['09:00','Registration'],['10:00','Keynote'],['13:00','Workshops']], guests:['lead@company.com','team@org.org']},
+      {name:'Wedding Classic', type:'Wedding', duration:'1 day', tasks:['Hire photographer','Finalize menu','Send invitations'], budget:[['Decor','Flora Co.',80000],['Catering','Chef Bros',150000]], schedule:[['11:00','Ceremony'],['13:00','Lunch'],['18:00','Reception']], guests:['Family Group','Friends Circle']},
+      {name:'Birthday Bash', type:'Birthday', duration:'Evening', tasks:['Order cake','Book DJ','Buy balloons'], budget:[['Cake','SweetSpot',2500],['DJ','SpinIt',6000]], schedule:[['18:30','Welcome'],['19:00','Games'],['20:00','Cake Cutting']], guests:['Close Friends','Neighbors']},
+      {name:'Live Concert', type:'Concert', duration:'Night', tasks:['Stage setup','Sound check','Ticketing'], budget:[['Stage','EventWorks',200000],['Sound','Loud&Clear',90000]], schedule:[['17:00','Gates open'],['19:00','Opening act'],['20:00','Headliner']], guests:['PR List','Sponsors']}
+    ];
+
+    // Persist
+    const save = () => localStorage.setItem('eventify-state', JSON.stringify(state));
+
+    // KPIs
+    function refreshKpis(){
+      const upcoming = state.events.filter(e => new Date(e.date) >= new Date(todayISO()));
+      $('#kpiUpcoming').textContent = upcoming.length;
+      const total = state.events.reduce((s,e)=> s + (e.budget?.reduce((b, i)=> b + (Number(i[2])||0),0) || 0), 0);
+      $('#kpiBudget').textContent = money(total);
+      const done = state.events.reduce((s,e)=> s + (e.tasks?.filter(t=>t.stage==='done').length || 0), 0);
+      $('#kpiDone').textContent = done;
+    }
+
+    // Render events grid
+    function renderEvents(){
+      const q = $('#filterText').value.trim().toLowerCase();
+      const tp = $('#filterType').value;
+      const grid = $('#eventsGrid');
+      grid.innerHTML = '';
+      const list = state.events
+        .filter(e => (!q || e.name.toLowerCase().includes(q) || (e.location||'').toLowerCase().includes(q)))
+        .filter(e => (!tp || e.type===tp))
+        .sort((a,b)=> new Date(a.date) - new Date(b.date));
+
+      if(!list.length){
+        const empty = el('div','muted');
+        empty.textContent = 'No events yet. Create one above!';
+        grid.appendChild(empty); return;
+      }
+
+      list.forEach(e => {
+        const card = el('div','card');
+        card.style.padding = '14px';
+        const top = el('div','flex');
+        const title = el('div'); title.style.fontWeight='800'; title.textContent = e.name;
+        const tag = el('span','tag'); tag.textContent = e.type;
+        top.appendChild(title); top.appendChild(tag);
+        const meta = el('div','muted mt-8'); meta.textContent = `${e.date}${e.time? ' · '+e.time:''} · ${e.location||'TBD'}`;
+        const btns = el('div','flex mt-12');
+        const open = el('button','btn primary'); open.textContent = 'Open'; open.onclick = ()=> loadEvent(e.id);
+        const del = el('button','btn danger'); del.textContent = 'Delete'; del.onclick = ()=> { if(confirm('Delete this event?')){ state.events = state.events.filter(x=>x.id!==e.id); save(); renderEvents(); refreshKpis(); } };
+        btns.append(open, del);
+        card.append(top, meta, btns);
+        grid.appendChild(card);
+      })
+    }
+
+    // Load event into form + side panels
+    function loadEvent(id){
+      const e = state.events.find(x=>x.id===id);
+      if(!e) return;
+      $('#eventId').value = e.id;
+      $('#eventName').value = e.name;
+      $('#eventDate').value = e.date;
+      $('#eventTime').value = e.time||'';
+      $('#eventLocation').value = e.location||'';
+      $('#eventType').value = e.type||'Other';
+      $('#eventDesc').value = e.desc||'';
+      renderTasks(e);
+      renderBudget(e);
+      renderSchedule(e);
+      renderGuests(e);
+      window.scrollTo({top:0, behavior:'smooth'});
+    }
+
+    // Save / Update Event
+    $('#saveEvent').onclick = () => {
+      const id = $('#eventId').value || uid();
+      const e = {
+        id,
+        name: $('#eventName').value.trim() || 'Untitled Event',
+        date: $('#eventDate').value || todayISO(),
+        time: $('#eventTime').value,
+        location: $('#eventLocation').value.trim(),
+        type: $('#eventType').value,
+        desc: $('#eventDesc').value.trim(),
+        tasks: state.events.find(x=>x.id===id)?.tasks || [],
+        budget: state.events.find(x=>x.id===id)?.budget || [],
+        schedule: state.events.find(x=>x.id===id)?.schedule || [],
+        guests: state.events.find(x=>x.id===id)?.guests || []
+      };
+      const idx = state.events.findIndex(x=>x.id===id);
+      if(idx>=0) state.events[idx]=e; else state.events.push(e);
+      save(); renderEvents(); refreshKpis();
+      alert('Event saved ✔');
+    }
+
+    $('#resetEvent').onclick = () => {
+      $('#eventForm').reset();
+      $('#eventId').value='';
+    }
+
+    // --- Tasks ---
+    function renderTasks(e){
+      ['todo','doing','done'].forEach(stage=> $('#'+stage).innerHTML='');
+      (e.tasks||[]).forEach((t,i)=>{
+        const item = el('div','task'+(t.stage==='done'? ' done':''));
+        const left = el('div','flex');
+        const checkbox = el('input'); checkbox.type='checkbox'; checkbox.checked = t.stage==='done'; checkbox.onchange = ()=> moveTask(e, i, checkbox.checked? 'done':'todo');
+        const txt = el('div'); txt.textContent = t.text;
+        left.append(checkbox, txt);
+        const right = el('div','flex');
+        const stageSel = el('select'); ['todo','doing','done'].forEach(s=>{ const op=document.createElement('option'); op.value=s; op.textContent=s; if(s===t.stage) op.selected=true; stageSel.appendChild(op) });
+        stageSel.onchange = ()=> moveTask(e, i, stageSel.value);
+        const rm = el('button','btn'); rm.textContent='×'; rm.onclick=()=>{ e.tasks.splice(i,1); save(); renderTasks(e); refreshKpis(); };
+        right.append(stageSel, rm);
+        item.append(left, right);
+        $('#'+t.stage).appendChild(item);
+      })
+    }
+
+    function moveTask(e, idx, stage){
+      e.tasks[idx].stage = stage; save(); renderTasks(e); refreshKpis();
+    }
+
+    $('#addTask').onclick = () => {
+      const id = $('#eventId').value; if(!id){ alert('Save the event first.'); return; }
+      const e = state.events.find(x=>x.id===id); if(!e) return;
+      const text = $('#taskInput').value.trim(); if(!text) return;
+      e.tasks ||= []; e.tasks.push({text, stage:'todo'}); $('#taskInput').value=''; save(); renderTasks(e); refreshKpis();
+    }
+
+    // --- Budget ---
+    function renderBudget(e){
+      const body = $('#budgetTable'); body.innerHTML='';
+      (e.budget||[]).forEach((row,i)=>{
+        const tr = el('tr');
+        ['0','1','2'].forEach((k,idx)=>{
+          const td = el('td');
+          if(idx<2){ td.textContent = row[idx]; }
+          else { td.textContent = money(Number(row[2])||0) }
+          tr.appendChild(td);
+        })
+        const actions = el('td');
+        const rm = el('button','btn'); rm.textContent='Delete'; rm.onclick=()=>{ e.budget.splice(i,1); save(); renderBudget(e); refreshKpis(); };
+        actions.appendChild(rm); tr.appendChild(actions);
+        body.appendChild(tr);
+      })
+      const total = (e.budget||[]).reduce((s,i)=> s + (Number(i[2])||0), 0);
+      $('#budgetTotal').textContent = money(total);
+    }
+
+    $('#addBudget').onclick = () => {
+      const id = $('#eventId').value; if(!id){ alert('Save the event first.'); return; }
+      const e = state.events.find(x=>x.id===id);
+      const item=$('#budgetItem').value.trim(); const vendor=$('#budgetVendor').value.trim(); const cost=Number($('#budgetCost').value || 0);
+      if(!item) return;
+      e.budget ||= []; e.budget.push([item, vendor, cost]); save(); renderBudget(e); refreshKpis();
+      $('#budgetItem').value=''; $('#budgetVendor').value=''; $('#budgetCost').value='';
+    }
+
+    // --- Schedule ---
+    function renderSchedule(e){
+      const list = $('#schedule'); list.innerHTML='';
+      (e.schedule||[]).sort((a,b)=> (a[0]||'00:00').localeCompare(b[0]||'00:00')).forEach((s,i)=>{
+        const li = el('li','task');
+        li.innerHTML = `<div class="flex"><strong>${s[0]||''}</strong><span class="muted">${s[1]||''}</span></div>`;
+        const rm = el('button','btn'); rm.textContent='×'; rm.onclick=()=>{ e.schedule.splice(i,1); save(); renderSchedule(e); };
+        li.appendChild(rm); list.appendChild(li);
+      })
+    }
+
+    $('#addSlot').onclick = () => {
+      const id = $('#eventId').value; if(!id){ alert('Save the event first.'); return; }
+      const e = state.events.find(x=>x.id===id);
+      const t = $('#slotTime').value || '';
+      const note = $('#slotNote').value.trim(); if(!note) return;
+      e.schedule ||= []; e.schedule.push([t, note]); save(); renderSchedule(e);
+      $('#slotTime').value=''; $('#slotNote').value='';
+    }
+
+    // --- Guests ---
+    function renderGuests(e){
+      const list = $('#guests'); list.innerHTML='';
+      (e.guests||[]).forEach((g,i)=>{
+        const li = el('li','task');
+        li.innerHTML = `<div>${g}</div>`;
+        const rm = el('button','btn'); rm.textContent='×'; rm.onclick=()=>{ e.guests.splice(i,1); save(); renderGuests(e); };
+        li.appendChild(rm); list.appendChild(li);
+      })
+    }
+
+    $('#addGuest').onclick = () => {
+      const id = $('#eventId').value; if(!id){ alert('Save the event first.'); return; }
+      const e = state.events.find(x=>x.id===id);
+      const txt = $('#guestName').value.trim(); if(!txt) return;
+      const arr = txt.split(',').map(s=>s.trim()).filter(Boolean);
+      e.guests ||= []; e.guests.push(...arr); save(); renderGuests(e);
+      $('#guestName').value='';
+    }
+
+    // --- Templates ---
+    function renderTemplates(){
+      const wrap = $('#templates'); wrap.innerHTML = '';
+      const q = $('#searchTpl').value?.toLowerCase()||'';
+      state.templates.filter(t => !q || t.name.toLowerCase().includes(q) || t.type.toLowerCase().includes(q))
+        .forEach(t => {
+          const card = el('div','card'); card.style.padding='12px';
+          const top = el('div','flex');
+          const title = el('div'); title.textContent = t.name; title.style.fontWeight='800';
+          const tg = el('span','tag'); tg.textContent = t.type;
+          top.append(title,tg);
+          const meta = el('div','muted mt-8'); meta.textContent = `Duration: ${t.duration}`;
+          const btns = el('div','flex mt-12');
+          const use = el('button','btn primary'); use.textContent = 'Use Template'; use.onclick = ()=> useTemplate(t);
+          btns.append(use);
+          card.append(top, meta, btns);
+          wrap.appendChild(card);
+        })
+    }
+
+    function useTemplate(t){
+      // Prefill form
+      $('#eventName').value = t.name;
+      $('#eventType').value = t.type;
+      $('#eventDate').value = todayISO();
+      $('#eventTime').value = '';
+      $('#eventLocation').value = '';
+      $('#eventDesc').value = `${t.name} — ${t.duration}`;
+      // Create event immediately
+      const id = uid();
+      const e = { id, name:t.name, date: todayISO(), type:t.type, desc:`${t.name} — ${t.duration}`, tasks: t.tasks.map(x=>({text:x, stage:'todo'})), budget: t.budget.slice(), schedule: t.schedule.slice(), guests: t.guests.slice() };
+      state.events.push(e); save(); renderEvents(); refreshKpis(); loadEvent(id);
+    }
+
+    // --- Import/Export ---
+    $('#exportBtn').onclick = () => {
+      const blob = new Blob([JSON.stringify(state, null, 2)], {type:'application/json'});
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a'); a.href = url; a.download = 'eventify-plan.json'; a.click();
+      setTimeout(()=> URL.revokeObjectURL(url), 5000);
+    }
+    $('#importBtn').onclick = () => $('#importFile').click();
+    $('#importFile').addEventListener('change', async (e)=>{
+      const file = e.target.files[0]; if(!file) return;
+      const text = await file.text();
+      try{ const data = JSON.parse(text); Object.assign(state, data); save(); renderEvents(); refreshKpis(); alert('Imported ✔'); } catch(err){ alert('Invalid file.'); }
+      e.target.value = '';
+    });
+
+    // --- Modal helpers ---
+    function openModal(){ $('#eventModal').showModal(); renderModalTpls(); }
+    function closeModal(){ $('#eventModal').close(); }
+    function renderModalTpls(){
+      const box = $('#modalTpls'); box.innerHTML='';
+      state.templates.forEach(t=>{
+        const card = el('div','card'); card.style.padding='12px';
+        const title = el('div'); title.textContent = t.name; title.style.fontWeight='800';
+        const meta = el('div','muted mt-8'); meta.textContent = `${t.type} · ${t.duration}`;
+        const btn = el('button','btn primary mt-12'); btn.textContent='Create'; btn.onclick=()=>{ closeModal(); useTemplate(t); };
+        card.append(title, meta, btn); box.appendChild(card);
+      })
+    }
+    window.closeModal = closeModal;
+
+    // --- Buttons ---
+    $('#newEventBtn').onclick = openModal;
+
+    // --- Scrolling ---
+    function scrollToId(id){ document.getElementById(id).scrollIntoView({behavior:'smooth', block:'start'}); }
+    window.scrollToId = scrollToId;
+
+    // --- Filters ---
+    $('#filterText').addEventListener('input', renderEvents);
+    $('#filterType').addEventListener('change', renderEvents);
+    $('#searchTpl').addEventListener('input', renderTemplates);
+
+    // --- Init ---
+    (function init(){
+      if(state.events.length===0){
+        // Seed one example event
+        const id = uid();
+        state.events.push({ id, name:'Sample Launch Party', date: todayISO(), time:'18:00', location:'Downtown Hall', type:'Other', desc:'A quick demo event', tasks:[{text:'Send invites', stage:'todo'},{text:'Confirm venue', stage:'doing'},{text:'Order snacks', stage:'done'}], budget:[['Venue','Downtown Hall',40000],['Snacks','FreshBites',6000]], schedule:[['18:00','Welcome'],['19:00','Demos'],['20:30','Snacks']], guests:['team@event.co','vip@brand.com'] });
+        save();
+      }
+      renderTemplates();
+      renderEvents();
+      refreshKpis();
+    })();
+  </script>
+</body>
+</html>
